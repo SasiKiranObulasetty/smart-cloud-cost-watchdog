@@ -1,0 +1,18 @@
+services:
+  watchdog:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: smart-cloud-cost-watchdog
+    ports:
+      - "8000:8000"
+    environment:
+      - WATCHDOG_DB_PATH=/app/data/watchdog.db
+      - WATCHDOG_AUTO_SEED=true
+      - WATCHDOG_LOG_LEVEL=INFO
+    volumes:
+      - watchdog_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  watchdog_data:

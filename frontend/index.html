@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Cloud Cost Watchdog — FinOps Guardrail Console</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">CW</div>
+      <div>
+        <h1>Smart Cloud Cost Watchdog</h1>
+        <p class="subtitle">Multi-Service FinOps Anomaly, Idle Right-Sizing &amp; Budget Guardrails</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span id="health-pill" class="pill pill-neutral">Checking API...</span>
+      <button id="btn-seed" class="btn btn-primary" type="button">Load Demo Dataset</button>
+      <button id="btn-open-ingest" class="btn btn-secondary" type="button">Ingest CSV / JSON</button>
+      <button id="btn-clear" class="btn btn-ghost" type="button">Clear Workspace</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Global Filter & Sensitivity Bar -->
+    <section class="card filter-bar" aria-label="Dashboard Filters">
+      <div class="filter-group">
+        <label for="filter-month">Month</label>
+        <select id="filter-month">
+          <option value="">All Months</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="filter-service">Service</label>
+        <select id="filter-service">
+          <option value="">All Services</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="filter-env">Environment</label>
+        <select id="filter-env">
+          <option value="">All Envs</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="filter-owner">Owner / Team</label>
+        <select id="filter-owner">
+          <option value="">All Owners</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="filter-z">Z-Score Threshold</label>
+        <input id="filter-z" type="number" step="0.1" min="0.6" max="8.0" value="2.0" />
+      </div>
+      <div class="filter-group">
+        <label for="filter-cpu">Idle CPU % &lt;</label>
+        <input id="filter-cpu" type="number" step="1" min="1" max="60" value="15" />
+      </div>
+      <div class="filter-actions">
+        <button id="btn-apply-filters" class="btn btn-primary" type="button">Refresh</button>
+        <button id="btn-reset-filters" class="btn btn-ghost" type="button">Reset</button>
+      </div>
+    </section>
+
+    <!-- KPI Row -->
+    <section class="kpi-grid" aria-label="Key FinOps Metrics">
+      <article class="card kpi-card">
+        <span class="kpi-label">Total Cloud Spend</span>
+        <strong id="kpi-total-spend" class="kpi-value">$0.00</strong>
+        <span id="kpi-spend-meta" class="kpi-meta">0 records · 0 resources</span>
+      </article>
+      <article class="card kpi-card">
+        <span class="kpi-label">Spend Spike Anomalies</span>
+        <strong id="kpi-anomaly-count" class="kpi-value">0</strong>
+        <span id="kpi-anomaly-meta" class="kpi-meta">Z-score &amp; rolling threshold</span>
+      </article>
+      <article class="card kpi-card kpi-highlight">
+        <span class="kpi-label">Idle Right-Sizing Savings</span>
+        <strong id="kpi-savings-monthly" class="kpi-value">$0.00/mo</strong>
+        <span id="kpi-savings-annual" class="kpi-meta">$0.00/yr across 0 candidates</span>
+      </article>
+      <article class="card kpi-card">
+        <span class="kpi-label">Budget Threshold Alerts</span>
+        <strong id="kpi-alert-count" class="kpi-value">0</strong>
+        <span id="kpi-alert-meta" class="kpi-meta">50% / 80% / 100% guardrails</span>
+      </article>
+    </section>
+
+    <!-- Multi-Service Spend Breakdown & Trend -->
+    <section class="grid-2col">
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2>Daily Spend &amp; Anomaly Timeline</h2>
+            <p class="card-subtitle">Total daily cloud spend with detected Z-score / rolling spikes highlighted</p>
+          </div>
+          <span id="date-range-badge" class="pill pill-neutral">No range</span>
+        </div>
+        <div id="daily-chart-container" class="chart-box">
+          <p class="empty-state">Load demo data or ingest CSV/JSON records to view spend trends.</p>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2>Multi-Service Spend Breakdown</h2>
+            <p class="card-subtitle">Cost share by cloud service, environment, and owner tag</p>
+          </div>
+        </div>
+        <div id="service-breakdown" class="breakdown-list">
+          <p class="empty-state">No service spend data available.</p>
+        </div>
+        <div class="split-tags">
+          <div>
+            <h3>By Environment</h3>
+            <div id="env-breakdown" class="tag-pills"></div>
+          </div>
+          <div>
+            <h3>By Owner</h3>
+            <div id="owner-breakdown" class="tag-pills"></div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Spend Anomalies Feed -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>Spend Anomaly Detector</h2>
+          <p class="card-subtitle">Prior-baseline Z-score &amp; 7-day rolling-window spike detection</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Service</th>
+              <th>Env</th>
+              <th>Daily Cost</th>
+              <th>Rolling Avg</th>
+              <th>Delta</th>
+              <th>Z-Score</th>
+              <th>Methods</th>
+              <th>Severity</th>
+              <th>Diagnosis</th>
+            </tr>
+          </thead>
+          <tbody id="anomalies-tbody">
+            <tr><td colspan="10" class="empty-cell">No anomalies detected for current filters.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Budget Thresholds & Alerts Feed -->
+    <section class="grid-2col">
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2>Monthly Budget Tracker</h2>
+            <p class="card-subtitle">Track spend caps and automatic 50% / 80% / 100% threshold triggers</p>
+          </div>
+        </div>
+
+        <form id="budget-form" class="inline-form">
+          <input id="budget-name" type="text" placeholder="Budget name (e.g. Prod Guardrail)" required />
+          <input id="budget-month" type="month" required />
+          <input id="budget-limit" type="number" step="10" min="1" placeholder="Limit ($)" required />
+          <input id="budget-service" type="text" placeholder="Service (optional)" />
+          <input id="budget-env" type="text" placeholder="Env (optional)" />
+          <input id="budget-owner" type="text" placeholder="Owner (optional)" />
+          <button class="btn btn-primary" type="submit">Add Budget</button>
+        </form>
+
+        <div id="budgets-list" class="budgets-list">
+          <p class="empty-state">No monthly budgets configured yet.</p>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2>Budget Threshold Alerts Feed</h2>
+            <p class="card-subtitle">50% Info · 80% Warning · 100% Critical guardrail events</p>
+          </div>
+          <label class="checkbox-label">
+            <input id="filter-unack" type="checkbox" />
+            Unacknowledged only
+          </label>
+        </div>
+        <div id="alerts-feed" class="alerts-feed">
+          <p class="empty-state">No budget alerts triggered.</p>
+        </div>
+      </article>
+    </section>
+
+    <!-- Idle Resource Savings Recommendations -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>Idle Resource Savings &amp; Right-Sizing Recommendations</h2>
+          <p class="card-subtitle">Low-CPU VMs, unattached volumes, and over-provisioned endpoints with projected savings</p>
+        </div>
+        <span id="idle-total-pill" class="pill pill-success">$0.00/mo Reclaimable</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Resource ID</th>
+              <th>Service / Type</th>
+              <th>Env / Owner</th>
+              <th>Avg CPU / Mem / Disk</th>
+              <th>Current $/mo</th>
+              <th>Recommended Action</th>
+              <th>Est. Savings</th>
+              <th>Confidence</th>
+            </tr>
+          </thead>
+          <tbody id="idle-tbody">
+            <tr><td colspan="8" class="empty-cell">No idle resource candidates detected.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Ingest Modal -->
+  <div id="ingest-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="ingest-title">
+    <div class="modal-backdrop" id="modal-backdrop"></div>
+    <div class="modal-content card">
+      <div class="card-header">
+        <h2 id="ingest-title">Ingest Cloud Billing Data (CSV or JSON)</h2>
+        <button id="btn-close-ingest" class="btn btn-ghost" type="button">Close</button>
+      </div>
+      <div class="ingest-tabs">
+        <form id="csv-upload-form" class="stack-form">
+          <h3>Upload CSV File</h3>
+          <p class="card-subtitle">Required columns: usage_date, service, resource_id, env, owner, daily_cost, cpu_utilization</p>
+          <input id="csv-file-input" type="file" accept=".csv" required />
+          <button class="btn btn-primary" type="submit">Upload &amp; Ingest CSV</button>
+        </form>
+        <hr class="divider" />
+        <form id="json-ingest-form" class="stack-form">
+          <h3>Paste JSON Records Batch</h3>
+          <textarea id="json-payload-input" rows="7" placeholder='{"records": [{"usage_date": "2026-12-10", "service": "EC2 Compute", "resource_id": "i-0abc123", "resource_type": "compute_vm", "env": "dev", "owner": "platform-eng", "daily_cost": 42.5, "cpu_utilization": 4.2}]}'></textarea>
+          <button class="btn btn-secondary" type="submit">Ingest JSON Batch</button>
+        </form>
+      </div>
+      <p id="ingest-feedback" class="feedback-msg"></p>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: smart-cloud-cost-watchdog
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn backend.app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: WATCHDOG_AUTO_SEED
+        value: "true"
+      - key: WATCHDOG_LOG_LEVEL
+        value: INFO

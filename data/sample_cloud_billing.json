@@ -1,0 +1,36 @@
+{
+  "records": [
+    {
+      "usage_date": "2026-12-16",
+      "provider": "aws",
+      "service": "EC2 Compute",
+      "resource_id": "i-prod-api-01",
+      "resource_type": "compute_vm",
+      "env": "prod",
+      "owner": "platform-eng",
+      "region": "us-east-1",
+      "daily_cost": 152.0,
+      "usage_hours": 24.0,
+      "cpu_utilization": 64.0,
+      "memory_utilization": 69.5,
+      "storage_utilization": 45.0,
+      "attached_state": "attached"
+    },
+    {
+      "usage_date": "2026-12-16",
+      "provider": "aws",
+      "service": "EBS Storage",
+      "resource_id": "vol-orphan-09",
+      "resource_type": "block_volume",
+      "env": "dev",
+      "owner": "data-eng",
+      "region": "us-east-1",
+      "daily_cost": 18.0,
+      "usage_hours": 24.0,
+      "cpu_utilization": 0.0,
+      "memory_utilization": 0.0,
+      "storage_utilization": 0.0,
+      "attached_state": "unattached"
+    }
+  ]
+}
